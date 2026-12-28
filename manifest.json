@@ -1,0 +1,9 @@
+{
+  "name": "BARON BUSINESS",
+  "short_name": "BARON",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#1565c0",
+  "description": "Application BARON BUSINESS"
+}
