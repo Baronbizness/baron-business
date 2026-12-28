@@ -1,0 +1,109 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BARON BUSINESS</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial;background:#f3f5f9;color:#172033}
+header{background:#102b52;color:white;padding:25px 18px}
+header h1{margin:0;font-size:25px}
+header p{margin:8px 0 0;color:#cbd9ed}
+main{padding:16px;max-width:650px;margin:auto}
+.card{background:white;padding:18px;border-radius:14px;margin-bottom:14px;box-shadow:0 2px 8px #0000000c}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stat{background:white;padding:15px;border-radius:12px}
+.stat strong{display:block;font-size:20px;margin-top:8px;color:#1263b0}
+h2{font-size:19px}
+input{width:100%;padding:13px;margin:7px 0;border:1px solid #ccd3df;border-radius:8px;font-size:15px}
+button{background:#1263b0;color:white;border:0;padding:13px;border-radius:8px;font-size:15px;width:100%;margin-top:8px}
+.item{padding:12px 0;border-bottom:1px solid #eee}
+small{color:#64748b}
+</style>
+</head>
+<body>
+<header>
+<h1>BARON BUSINESS</h1>
+<p>La gestion intelligente de ton commerce</p>
+</header>
+<main>
+<div class="stats">
+<div class="stat">Produits<strong id="count">0</strong></div>
+<div class="stat">Stock total<strong id="stock">0</strong></div>
+<div class="stat">Ventes<strong id="sales">0 FCFA</strong></div>
+<div class="stat">Bénéfices<strong id="profit">0 FCFA</strong></div>
+</div>
+
+<div class="card">
+<h2>Ajouter un produit</h2>
+<input id="name" placeholder="Nom du produit">
+<input id="price" type="number" placeholder="Prix de vente (FCFA)">
+<input id="cost" type="number" placeholder="Prix d'achat (FCFA)">
+<input id="quantity" type="number" placeholder="Quantité en stock">
+<button onclick="addProduct()">Enregistrer le produit</button>
+</div>
+
+<div class="card">
+<h2>Effectuer une vente</h2>
+<input id="saleId" type="number" placeholder="Numéro du produit (dans la liste)">
+<input id="saleQty" type="number" placeholder="Quantité vendue">
+<button onclick="sell()">Enregistrer la vente</button>
+</div>
+
+<div class="card">
+<h2>Mes produits</h2>
+<div id="products">Aucun produit enregistré.</div>
+</div>
+
+<div class="card">
+<h2>Historique des ventes</h2>
+<div id="history">Aucune vente.</div>
+</div>
+</main>
+<script>
+let products=JSON.parse(localStorage.getItem('baronProducts')||'[]');
+let sales=JSON.parse(localStorage.getItem('baronSales')||'[]');
+
+function save(){
+localStorage.setItem('baronProducts',JSON.stringify(products));
+localStorage.setItem('baronSales',JSON.stringify(sales));
+render();
+}
+function money(n){return Number(n).toLocaleString('fr-FR')+' FCFA'}
+function addProduct(){
+let name=document.getElementById('name').value.trim();
+let price=Number(document.getElementById('price').value);
+let cost=Number(document.getElementById('cost').value);
+let quantity=Number(document.getElementById('quantity').value);
+if(!name||price<=0||cost<0||quantity<=0){alert('Remplis correctement tous les champs.');return}
+products.push({name,price,cost,quantity});
+save();
+document.querySelectorAll('.card input').forEach(i=>i.value='');
+alert('Produit enregistré !');
+}
+function sell(){
+let i=Number(document.getElementById('saleId').value)-1;
+let q=Number(document.getElementById('saleQty').value);
+if(!products[i]||q<=0||q>products[i].quantity){alert('Vérifie le numéro et le stock.');return}
+let p=products[i];
+p.quantity-=q;
+sales.push({name:p.name,qty:q,total:p.price*q,profit:(p.price-p.cost)*q,date:new Date().toLocaleString('fr-FR')});
+save();
+document.getElementById('saleId').value='';
+document.getElementById('saleQty').value='';
+alert('Vente enregistrée !');
+}
+function render(){
+document.getElementById('count').textContent=products.length;
+document.getElementById('stock').textContent=products.reduce((a,p)=>a+p.quantity,0);
+document.getElementById('sales').textContent=money(sales.reduce((a,s)=>a+s.total,0));
+document.getElementById('profit').textContent=money(sales.reduce((a,s)=>a+s.profit,0));
+document.getElementById('products').innerHTML=products.length?products.map((p,i)=>`<div class="item"><b>${i+1}. ${p.name}</b><br><small>Vente : ${money(p.price)} | Stock : ${p.quantity}</small></div>`).join(''):'Aucun produit enregistré.';
+document.getElementById('history').innerHTML=sales.length?[...sales].reverse().map(s=>`<div class="item"><b>${s.name}</b><br>${s.qty} vendu(s) — ${money(s.total)}<br><small>${s.date}</small></div>`).join(''):'Aucune vente.';
+}
+render();
+</script>
+</body>
+</html>
