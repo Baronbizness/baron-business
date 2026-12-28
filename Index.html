@@ -1,0 +1,206 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#123b75">
+<link rel="manifest" href="manifest.json">
+<title>BARON BUSINESS</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial;background:#f1f4f9;color:#17243a}
+header{background:#123b75;color:white;padding:22px;text-align:center}
+header h1{margin:0;font-size:25px}
+header p{margin:7px 0 0}
+main{padding:15px;max-width:650px;margin:auto}
+.card{background:white;padding:16px;border-radius:12px;margin-bottom:15px;box-shadow:0 2px 8px #0001}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:#e7efff;padding:14px;border-radius:10px}
+.stat strong{display:block;font-size:19px;color:#123b75;margin-top:7px}
+h2{font-size:18px;margin-top:0;color:#123b75}
+input,select,button{width:100%;padding:12px;margin:6px 0;border-radius:8px;border:1px solid #ccd3df;font-size:15px}
+button{background:#123b75;color:white;border:0;font-weight:bold}
+button:active{opacity:.8}
+.item{padding:10px 0;border-bottom:1px solid #eee}
+.small{font-size:13px;color:#68758a}
+.danger{background:#b83232}
+</style>
+</head>
+<body>
+<header>
+<h1>BARON BUSINESS</h1>
+<p>Mon entreprise, ma réussite.</p>
+</header>
+<main>
+<div class="card">
+<h2>Mon tableau de bord</h2>
+<div class="stats">
+<div class="stat">Chiffre d'affaires<strong id="ca">0 FCFA</strong></div>
+<div class="stat">Bénéfice estimé<strong id="profit">0 FCFA</strong></div>
+<div class="stat">Produits<strong id="count">0</strong></div>
+<div class="stat">Dépenses<strong id="expenses">0 FCFA</strong></div>
+</div>
+</div>
+
+<div class="card">
+<h2>Ajouter un produit</h2>
+<input id="name" placeholder="Nom du produit">
+<input id="buy" type="number" placeholder="Prix d'achat (FCFA)">
+<input id="price" type="number" placeholder="Prix de vente (FCFA)">
+<input id="qty" type="number" placeholder="Quantité en stock">
+<button onclick="addProduct()">Ajouter le produit</button>
+</div>
+
+<div class="card">
+<h2>Mon stock</h2>
+<div id="products">Aucun produit enregistré.</div>
+</div>
+
+<div class="card">
+<h2>Enregistrer une vente</h2>
+<select id="productSelect">
+<option value="">Choisir un produit</option>
+</select>
+<input id="saleQty" type="number" placeholder="Quantité vendue">
+<button onclick="sell()">Valider la vente</button>
+</div>
+
+<div class="card">
+<h2>Ajouter une dépense</h2>
+<input id="expenseName" placeholder="Motif de la dépense">
+<input id="expenseAmount" type="number" placeholder="Montant en FCFA">
+<button onclick="addExpense()">Enregistrer la dépense</button>
+</div>
+
+<div class="card">
+<h2>Historique des ventes</h2>
+<div id="history">Aucune vente.</div>
+</div>
+
+<div class="card">
+<h2>Historique des dépenses</h2>
+<div id="expenseHistory">Aucune dépense.</div>
+</div>
+
+<div class="card">
+<button class="danger" onclick="resetApp()">Réinitialiser les données</button>
+<p class="small">Attention : cette action efface les données enregistrées.</p>
+</div>
+</main>
+<script>
+let products=JSON.parse(localStorage.getItem("bb_products")||"[]");
+let sales=JSON.parse(localStorage.getItem("bb_sales")||"[]");
+let expenses=JSON.parse(localStorage.getItem("bb_expenses")||"[]");
+
+function save(){
+localStorage.setItem("bb_products",JSON.stringify(products));
+localStorage.setItem("bb_sales",JSON.stringify(sales));
+localStorage.setItem("bb_expenses",JSON.stringify(expenses));
+render();
+}
+
+function money(n){
+return Number(n).toLocaleString("fr-FR")+" FCFA";
+}
+
+function addProduct(){
+let name=document.getElementById("name").value.trim();
+let buy=Number(document.getElementById("buy").value);
+let price=Number(document.getElementById("price").value);
+let qty=Number(document.getElementById("qty").value);
+if(!name||buy<0||price<=0||qty<=0||!Number.isFinite(qty)){
+alert("Remplis correctement tous les champs.");
+return;
+}
+products.push({id:Date.now(),name,buy,price,qty});
+document.getElementById("name").value="";
+document.getElementById("buy").value="";
+document.getElementById("price").value="";
+document.getElementById("qty").value="";
+save();
+alert("Produit ajouté !");
+}
+
+function sell(){
+let id=Number(document.getElementById("productSelect").value);
+let qty=Number(document.getElementById("saleQty").value);
+let p=products.find(x=>x.id===id);
+if(!p||!Number.isInteger(qty)||qty<=0){
+alert("Choisis un produit et une quantité valide.");
+return;
+}
+if(qty>p.qty){
+alert("Stock insuffisant !");
+return;
+}
+p.qty-=qty;
+sales.unshift({
+name:p.name,qty,price:p.price,buy:p.buy,
+total:p.price*qty,
+profit:(p.price-p.buy)*qty,
+date:new Date().toLocaleString("fr-FR")
+});
+document.getElementById("saleQty").value="";
+save();
+alert("Vente enregistrée !");
+}
+
+function addExpense(){
+let name=document.getElementById("expenseName").value.trim();
+let amount=Number(document.getElementById("expenseAmount").value);
+if(!name||amount<=0){
+alert("Entre le motif et le montant.");
+return;
+}
+expenses.unshift({name,amount,date:new Date().toLocaleString("fr-FR")});
+document.getElementById("expenseName").value="";
+document.getElementById("expenseAmount").value="";
+save();
+alert("Dépense enregistrée !");
+}
+
+function render(){
+let ca=sales.reduce((s,x)=>s+x.total,0);
+let profit=sales.reduce((s,x)=>s+x.profit,0);
+let exp=expenses.reduce((s,x)=>s+x.amount,0);
+document.getElementById("ca").textContent=money(ca);
+document.getElementById("profit").textContent=money(profit-exp);
+document.getElementById("count").textContent=products.length;
+document.getElementById("expenses").textContent=money(exp);
+
+document.getElementById("products").innerHTML=products.length?
+products.map(p=>`<div class="item"><b>${escapeHTML(p.name)}</b><br><span class="small">Stock : ${p.qty} | Achat : ${money(p.buy)} | Vente : ${money(p.price)}</span></div>`).join(""):"Aucun produit enregistré.";
+
+document.getElementById("productSelect").innerHTML=
+'<option value="">Choisir un produit</option>'+
+products.map(p=>`<option value="${p.id}">${escapeHTML(p.name)} (Stock : ${p.qty})</option>`).join("");
+
+document.getElementById("history").innerHTML=sales.length?
+sales.map(s=>`<div class="item"><b>${escapeHTML(s.name)}</b> — ${s.qty} vendu(s)<br>${money(s.total)} | Bénéfice : ${money(s.profit)}<br><span class="small">${s.date}</span></div>`).join(""):"Aucune vente.";
+
+document.getElementById("expenseHistory").innerHTML=expenses.length?
+expenses.map(e=>`<div class="item"><b>${escapeHTML(e.name)}</b> : ${money(e.amount)}<br><span class="small">${e.date}</span></div>`).join(""):"Aucune dépense.";
+}
+
+function escapeHTML(s){
+return String(s).replace(/[&<>"']/g,c=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+}[c]));
+}
+
+function resetApp(){
+if(confirm("Effacer toutes les données ?")){
+products=[];sales=[];expenses=[];save();
+}
+}
+
+render();
+if("serviceWorker" in navigator){
+window.addEventListener("load",()=>{
+navigator.serviceWorker.register("service-worker.js").catch(()=>{});
+});
+}
+</script>
+</body>
+</html>
